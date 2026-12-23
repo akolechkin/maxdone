@@ -140,6 +140,32 @@ class CheckListItem(models.Model):
         return self.title
 
 
+class ApiToken(models.Model):
+    """BR-40: per-user token for the quick-capture endpoint. Stored as a SHA-256 hash only."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name="api_token")
+    key_hash = models.CharField(max_length=64, unique=True)
+    prefix = models.CharField(max_length=12)
+    created = models.DateTimeField(auto_now_add=True)
+    last_used = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.user} ({self.prefix}…)"
+
+
+class AnthropicCredential(models.Model):
+    """BR-41: the user's own Anthropic API key, Fernet-encrypted (env FIELD_ENCRYPTION_KEY)."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name="anthropic_credential")
+    encrypted_key = models.TextField()
+    last4 = models.CharField(max_length=4)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user} (sk-ant-…{self.last4})"
+
+
 class GoalTemplate(TimeStamped):
     """Reusable goal template (content system). owner = template author."""
     title = models.CharField(max_length=255)

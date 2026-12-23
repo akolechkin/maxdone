@@ -84,6 +84,23 @@
 - `sort_order` — Integer, default 0
 - Meta.ordering = ["sort_order"]
 
+## Сущность: ApiToken (BR-40, spec/11)
+НЕ из APK и НЕ наследует TimeStamped (служебная запись аутентификации, не доменный объект).
+Персональный токен для эндпоинта быстрого захвата; не больше одного на пользователя.
+- `user` — OneToOne на User, CASCADE, related_name="api_token"
+- `key_hash` — Char(64), unique  (SHA-256 hex открытого токена; открытый текст не хранится)
+- `prefix` — Char(12)  (первые символы токена — для узнавания на странице профиля)
+- `created` — DateTime, auto_now_add
+- `last_used` — DateTime, nullable
+
+## Сущность: AnthropicCredential (BR-41, spec/11)
+НЕ из APK и НЕ наследует TimeStamped. Персональный ключ Anthropic для быстрого захвата.
+- `user` — OneToOne на User, CASCADE, related_name="anthropic_credential"
+- `encrypted_key` — Text  (Fernet-шифротекст; ключ шифрования — env `FIELD_ENCRYPTION_KEY`)
+- `last4` — Char(4)  (последние 4 символа — для показа `sk-ant-…XXXX`)
+- `created` — DateTime, auto_now_add
+- `updated` — DateTime, auto_now
+
 ## Шаблоны целей (контентная система, из APK GoalTemplate/TaskTemplate)
 
 ### Enum: KeyResult.Kind (TextChoices)

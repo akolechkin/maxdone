@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="p-3 max-w-[640px] mx-auto">
+  <div class="bg-surface border border-line rounded-lg overflow-hidden min-h-[300px]">
+    <div class="flex items-center gap-3 border-b border-line px-4 py-3">
+      <a href="{% url 'board' %}" class="text-sm text-ink-muted hover:text-ink">← задачи</a>
+      <h3 class="text-lg font-medium m-0">Профиль</h3>
+    </div>
+    <div class="p-4 space-y-5">
+      <div class="text-sm">
+        <div class="text-ink-faint text-xs mb-1">Пользователь</div>
+        {{ request.user.username }}
+      </div>
+
+      <div class="border-t border-line pt-4">
+        <h4 class="text-base font-medium m-0 mb-1">API-токен для быстрого добавления</h4>
+        <p class="text-sm text-ink-muted mb-3">
+          Добавляет задачу одной фразой из iOS Shortcut, Siri или любого HTTP-клиента.
+          Токен даёт право создавать задачи от вашего имени — храните его как пароль.
+        </p>
+
+        {% if new_token %}
+        <div class="border border-accent rounded-md bg-accent-soft p-3 mb-3"
+             x-data="{ copied: false }">
+          <div class="text-xs text-accent-fg mb-1">
+            Новый токен. Скопируйте его сейчас — больше он показан не будет.
+          </div>
+          <div class="flex gap-2 items-center">
+            <code class="flex-1 text-sm break-all bg-surface border border-line rounded-md px-2 py-1.5"
+                  x-ref="tok">{{ new_token }}</code>
+            <button type="button" class="btn-accent !px-3 !py-1.5 text-xs"
+                    @click="navigator.clipboard.writeText($refs.tok.textContent.trim()); copied = true">
+              <span x-show="!copied">Копировать</span><span x-show="copied" x-cloak>Скопировано</span>
+            </button>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if token %}
+        <div class="text-sm mb-3">
+          Активный токен <code class="text-xs">{{ token.prefix }}…</code>,
+          создан {{ token.created|date:"d.m.Y H:i" }}.
+          {% if token.last_used %}Последнее использование {{ token.last_used|date:"d.m.Y H:i" }}.
+          {% else %}Ещё не использовался.{% endif %}
+        </div>
+        <div class="flex gap-2">
+          <form method="post" action="{% url 'api_token_generate' %}"
+                onsubmit="return confirm('Заменить токен? Старый сразу перестанет работать.')">
+            {% csrf_token %}
+            <button class="btn-accent">Сгенерировать новый</button>
+          </form>
+          <form method="post" action="{% url 'api_token_revoke' %}"
+                onsubmit="return confirm('Отозвать токен?')">
+            {% csrf_token %}
+            <button class="text-sm border border-line rounded-md px-4 py-2 text-ink-muted hover:text-ink">
+              Отозвать</button>
+          </form>
+        </div>
+        {% else %}
+        <form method="post" action="{% url 'api_token_generate' %}">
+          {% csrf_token %}
+          <button class="btn-accent">Сгенерировать токен</button>
+        </form>
+        {% endif %}
+
+        <div class="border border-line rounded-md p-3 mt-4" id="anthropic-key">
+          <div class="text-sm font-medium mb-1">Ключ Anthropic</div>
+          <p class="text-xs text-ink-muted mb-2">
+            Фраза разбирается через Claude за счёт этого ключа. Ключ хранится зашифрованным
+            и после сохранения целиком не показывается.
+          </p>
+          {% if key_saved %}
+          <div class="text-xs text-teal-fg bg-teal-soft rounded-md px-2 py-1.5 mb-2">Ключ проверен и сохранён.</div>
+          {% endif %}
+          {% if key_error %}
+          <div class="text-xs text-red-700 bg-red-50 rounded-md px-2 py-1.5 mb-2">{{ key_error }}</div>
+          {% endif %}
+
+          {% if anthropic_cred %}
+          <div class="text-sm mb-2">
+            Сохранён <code class="text-xs">sk-ant-…{{ anthropic_cred.last4 }}</code>,
+            обновлён {{ anthropic_cred.updated|date:"d.m.Y H:i" }}.
+          </div>
+          {% if anthropic_cred_unreadable %}
+          <div class="text-xs text-red-700 bg-red-50 rounded-md px-2 py-1.5 mb-2">
+            Сохранённый ключ не расшифровывается (сменился ключ шифрования на сервере).
+            Сохраните ключ заново — до этого быстрое добавление не работает.
+          </div>
+          {% endif %}
+          {% elif env_key_present %}
+          <div class="text-xs text-ink-muted mb-2">Свой ключ не задан — используется общий ключ сервера.</div>
+          {% else %}
+          <div class="text-xs text-ink-muted mb-2">Ключ не задан — быстрое добавление не работает.</div>
+          {% endif %}
+
+          {% if encryption_available %}
+          <form method="post" action="{% url 'anthropic_key_save' %}" class="flex gap-2">
+            {% csrf_token %}
+            <input type="password" name="anthropic_key" autocomplete="off" required
+                   placeholder="{% if anthropic_cred %}Новый ключ sk-ant-…{% else %}sk-ant-…{% endif %}"
+                   class="flex-1 border border-line rounded-md px-3 py-2 text-sm">
+            <button class="btn-accent">{% if anthropic_cred %}Заменить{% else %}Сохранить{% endif %}</button>
+          </form>
+          {% else %}
+          <div class="text-xs text-ink-muted">
+            Хранение ключей недоступно: на сервере не задан FIELD_ENCRYPTION_KEY.
+          </div>
+          {% endif %}
+          {% if anthropic_cred %}
+          <form method="post" action="{% url 'anthropic_key_delete' %}" class="mt-2"
+                onsubmit="return confirm('Удалить сохранённый ключ Anthropic?')">
+            {% csrf_token %}
+            <button class="text-xs text-ink-muted hover:text-ink underline">Удалить ключ</button>
+          </form>
+          {% endif %}
+        </div>
+
+        <div class="mt-4 text-xs text-ink-muted space-y-1">
+          <div class="text-ink-faint">Формат запроса</div>
+          <div><code>POST {{ endpoint_url }}</code></div>
+          <div><code>Authorization: Bearer &lt;токен&gt;</code></div>
+          <div><code>Content-Type: application/json</code></div>
+          <div><code>{"text": "позвонить врачу в пятницу", "timezone": "America/Santiago"}</code></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

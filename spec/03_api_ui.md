@@ -27,6 +27,12 @@
 | `/templates/`                 | template_list     | каталог шаблонов целей (BR-18)       |
 | `/templates/<id>/create-goal/`| template_create_goal | POST: создать цель из шаблона      |
 | `/login/` `/logout/`          | auth              | вход/выход                           |
+| `/profile/`                   | profile           | профиль: API-токен (BR-40)           |
+| `/profile/token/`             | api_token_generate | POST: сгенерировать/заменить токен (BR-40) |
+| `/profile/token/revoke/`      | api_token_revoke  | POST: отозвать токен (BR-40)         |
+| `/profile/anthropic-key/`     | anthropic_key_save | POST: проверить и сохранить ключ Anthropic (BR-41) |
+| `/profile/anthropic-key/delete/` | anthropic_key_delete | POST: удалить ключ Anthropic (BR-41) |
+| `/api/task/quick/`            | api_task_quick    | POST JSON, Bearer-токен: задача из фразы (BR-40, spec/11) |
 
 ## HTMX-поведение
 - Запрос с заголовком `HX-Request` к board → возвращается ТОЛЬКО `_task_list.html`.

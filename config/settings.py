@@ -81,6 +81,16 @@ MEDIA_ROOT = BASE_DIR / "media"          # user uploads (served by nginx in prod
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# BR-40 (spec/11): quick-capture endpoint. The key comes from the environment only.
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-5-5")
+QUICK_CAPTURE_DEFAULT_TZ = "America/Santiago"
+# BR-41: Fernet key(s) encrypting users' stored Anthropic keys. Comma-separated for rotation
+# (first encrypts, any decrypts). Empty → users can't save a key in the UI.
+FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
+# Reject plain-HTTP calls with a token. On by default outside DEBUG.
+API_REQUIRE_HTTPS = os.environ.get("DJANGO_API_REQUIRE_HTTPS", "0" if DEBUG else "1") == "1"
+
 LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/"
 

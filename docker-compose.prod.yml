@@ -39,6 +39,10 @@ services:
       # Opt-in once HTTPS is confirmed working:
       DJANGO_SSL_REDIRECT: ${DJANGO_SSL_REDIRECT:-0}
       DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS:-0}
+      # BR-40 quick capture (spec/11). Empty → the endpoint answers 503.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # BR-41: encrypts users' stored Anthropic keys. Empty → keys can't be saved in the UI.
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-}
     depends_on:
       db:
         condition: service_healthy

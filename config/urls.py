@@ -1,13 +1,21 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
-from tasks import views
+from tasks import views, api_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("login/", auth_views.LoginView.as_view(template_name="registration/login.html"), name="login"),
     path("signup/", views.signup, name="signup"),
     path("logout/", auth_views.LogoutView.as_view(next_page="login"), name="logout"),
+
+    # BR-40 (spec/11): profile with the API token, and the token-auth quick-capture endpoint
+    path("profile/", views.profile, name="profile"),
+    path("profile/token/", views.api_token_generate, name="api_token_generate"),
+    path("profile/token/revoke/", views.api_token_revoke, name="api_token_revoke"),
+    path("profile/anthropic-key/", views.anthropic_key_save, name="anthropic_key_save"),
+    path("profile/anthropic-key/delete/", views.anthropic_key_delete, name="anthropic_key_delete"),
+    path("api/task/quick/", api_views.api_task_quick, name="api_task_quick"),
 
     path("", views.board, name="board"),
     path("search/", views.search, name="search"),

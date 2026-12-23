@@ -3,3 +3,6 @@ psycopg[binary]==3.1.19
 dj-database-url==2.1.0
 gunicorn==22.0.0
 python-dateutil==2.9.0.post0
+anthropic>=1.0,<2
+tzdata>=2024.1
+cryptography>=42

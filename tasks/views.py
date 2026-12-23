@@ -1,4 +1,5 @@
 from datetime import datetime
+from django.conf import settings
 from django.contrib.auth import login as auth_login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
@@ -804,3 +805,80 @@ def context_delete(request, context_id):
     c.delete()
     return render(request, "tasks/_context_list.html",
                   {"contexts": Context.objects.filter(owner=request.user, archived=False)})
+
+
+# ---- Profile: API token for quick capture (BR-40, spec/11) ----
+
+def _profile_context(request, new_token=None, key_error=None, key_saved=False):
+    from .models import ApiToken, AnthropicCredential
+    from . import anthropic_keys
+    cred = AnthropicCredential.objects.filter(user=request.user).first()
+    return {
+        "token": ApiToken.objects.filter(user=request.user).first(),
+        "new_token": new_token,
+        "endpoint_url": request.build_absolute_uri(reverse("api_task_quick")),
+        # BR-41
+        "anthropic_cred": cred,
+        "anthropic_cred_unreadable": cred is not None and not anthropic_keys.is_readable(cred),
+        "encryption_available": anthropic_keys.encryption_available(),
+        "env_key_present": bool(settings.ANTHROPIC_API_KEY),
+        "key_error": key_error,
+        "key_saved": key_saved,
+    }
+
+
+@login_required
+def profile(request):
+    return render(request, "tasks/profile.html", _profile_context(request))
+
+
+@login_required
+@require_http_methods(["POST"])
+def api_token_generate(request):
+    from . import quick_capture
+    raw = quick_capture.generate_token(request.user)
+    # Render (not redirect) so the plaintext is shown exactly once and never stored.
+    resp = render(request, "tasks/profile.html", _profile_context(request, new_token=raw))
+    resp["Cache-Control"] = "no-store"
+    return resp
+
+
+@login_required
+@require_http_methods(["POST"])
+def api_token_revoke(request):
+    from . import quick_capture
+    quick_capture.revoke_token(request.user)
+    return redirect("profile")
+
+
+@login_required
+@require_http_methods(["POST"])
+def anthropic_key_save(request):
+    """BR-41: verify the pasted key with Anthropic, then store it encrypted."""
+    from . import anthropic_keys as ak
+    key = (request.POST.get("anthropic_key") or "").strip()
+    error = None
+    if not ak.encryption_available():
+        error = "Хранение ключей не настроено на сервере (нет FIELD_ENCRYPTION_KEY)."
+    else:
+        error = ak.format_error(key)
+    if not error:
+        try:
+            ak.verify_with_anthropic(key)
+        except ak.KeyRejected:
+            error = "Anthropic отклонил этот ключ. Проверьте его и попробуйте снова."
+        except ak.KeyCheckFailed:
+            error = "Не удалось проверить ключ (Anthropic недоступен). Попробуйте позже."
+    if error:
+        return render(request, "tasks/profile.html",
+                      _profile_context(request, key_error=error), status=422)
+    ak.save_key(request.user, key)
+    return render(request, "tasks/profile.html", _profile_context(request, key_saved=True))
+
+
+@login_required
+@require_http_methods(["POST"])
+def anthropic_key_delete(request):
+    from . import anthropic_keys as ak
+    ak.delete_key(request.user)
+    return redirect("profile")
